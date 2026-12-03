@@ -6,7 +6,7 @@
 
 
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", function () {
     renderHeader();
     renderNavigation();
     renderFooter();
@@ -15,6 +15,8 @@ document.addEventListener("DOMContentLoaded", () => {
     loadMeetings();
     loadOpportunities();
     loadPartners();
+    loadEvents();
+    loadEducation();
 });
 
 /* Website Navigation */
@@ -1126,6 +1128,396 @@ function renderPartners(container, items) {
                 link.rel = "noopener noreferrer";
 
                 article.appendChild(link);
+            }
+        }
+
+        container.appendChild(article);
+    });
+}
+
+
+/* ========================================
+   EVENTS AND WORKSHOPS
+======================================== */
+
+async function loadEvents() {
+
+    const upcomingContainer = document.getElementById("upcoming-events");
+    const pastContainer = document.getElementById("past-events");
+    const homeContainer = document.getElementById("home-events");
+
+    if (!upcomingContainer && !pastContainer && !homeContainer) {
+        return;
+    }
+
+    try {
+
+        const events = await loadData("events");
+
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        const upcoming = events
+            .filter(item => new Date(item.date + "T00:00:00") >= today)
+            .sort((a, b) => a.date.localeCompare(b.date));
+
+        const past = events
+            .filter(item => new Date(item.date + "T00:00:00") < today)
+            .sort((a, b) => b.date.localeCompare(a.date));
+
+        if (upcomingContainer) {
+            renderEvents(upcomingContainer, upcoming);
+        }
+
+        if (pastContainer) {
+            renderEvents(pastContainer, past, true);
+        }
+
+        if (homeContainer) {
+            renderEvents(homeContainer, upcoming.slice(0, 3));
+        }
+
+    } catch (error) {
+
+        console.error("Error loading events:", error);
+
+        [upcomingContainer, pastContainer, homeContainer]
+            .filter(Boolean)
+            .forEach(container => {
+                container.textContent =
+                    "Event information is temporarily unavailable.";
+            });
+    }
+}
+
+
+function renderEvents(container, events, historical = false) {
+
+    container.replaceChildren();
+
+    if (events.length === 0) {
+
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+
+        empty.textContent = historical
+            ? "No past workshops or events are currently archived."
+            : "No upcoming workshops or events are currently scheduled.";
+
+        container.appendChild(empty);
+        return;
+    }
+
+    events.forEach(item => {
+
+        const article = document.createElement("article");
+        article.className = "listing";
+
+        const title = document.createElement("h3");
+        title.textContent = item.title;
+        article.appendChild(title);
+
+        const metadata = document.createElement("div");
+        metadata.className = "listing-date";
+        metadata.textContent = [
+            item.organization,
+            item.category
+        ].filter(Boolean).join(" | ");
+
+        article.appendChild(metadata);
+
+        const status = document.createElement("span");
+        status.className = historical
+            ? "status-closed"
+            : "status-open";
+
+        status.textContent = historical
+            ? "Past Event"
+            : "Upcoming Event";
+
+        article.appendChild(status);
+
+        const eventDate = document.createElement("p");
+        eventDate.className = "event-date";
+
+        eventDate.textContent = [
+            formatDate(item.date),
+            item.time
+        ].filter(Boolean).join(" | ");
+
+        article.appendChild(eventDate);
+
+        if (item.summary) {
+
+            const summary = document.createElement("p");
+            summary.textContent = item.summary;
+            article.appendChild(summary);
+        }
+
+        const details = document.createElement("div");
+        details.className = "event-details";
+
+        const fields = [
+            ["Location", item.location],
+            ["Cost", item.cost],
+            ["Shared by", item.sourceOrganization]
+        ];
+
+        fields.forEach(([label, value]) => {
+
+            if (!value) return;
+
+            const line = document.createElement("div");
+            const strong = document.createElement("strong");
+
+            strong.textContent = label + ": ";
+
+            line.appendChild(strong);
+            line.appendChild(document.createTextNode(value));
+
+            details.appendChild(line);
+        });
+
+        if (details.childElementCount > 0) {
+            article.appendChild(details);
+        }
+
+        if (item.presenters && item.presenters.length > 0) {
+
+            const heading = document.createElement("h4");
+            heading.textContent = "Presenters";
+            article.appendChild(heading);
+
+            const list = document.createElement("ul");
+
+            item.presenters.forEach(presenter => {
+
+                const li = document.createElement("li");
+                li.textContent = presenter;
+                list.appendChild(li);
+            });
+
+            article.appendChild(list);
+        }
+
+        if (!historical && item.url) {
+
+            try {
+
+                const url = new URL(item.url, document.baseURI);
+
+                if (["http:", "https:"].includes(url.protocol)) {
+
+                    const link = document.createElement("a");
+
+                    link.href = url.href;
+                    link.className = "button";
+                    link.textContent =
+                        item.linkText || "Event Information";
+
+                    link.target = "_blank";
+                    link.rel = "noopener noreferrer";
+
+                    article.appendChild(link);
+                }
+
+            } catch (error) {
+                console.warn("Invalid event URL:", item.url);
+            }
+        }
+
+        if (item.documents && item.documents.length > 0) {
+
+            const documents = document.createElement("ul");
+            documents.className = "document-list";
+
+            item.documents.forEach(doc => {
+
+                try {
+
+                    const url = new URL(doc.url, document.baseURI);
+
+                    if (!["http:", "https:"].includes(url.protocol)) {
+                        return;
+                    }
+
+                    const li = document.createElement("li");
+                    const link = document.createElement("a");
+
+                    link.href = url.href;
+                    link.textContent = doc.title;
+                    link.target = "_blank";
+                    link.rel = "noopener noreferrer";
+
+                    li.appendChild(link);
+                    documents.appendChild(li);
+
+                } catch (error) {
+                    console.warn("Invalid document URL:", doc.url);
+                }
+            });
+
+            if (documents.childElementCount > 0) {
+                article.appendChild(documents);
+            }
+        }
+
+        container.appendChild(article);
+    });
+}
+
+
+/* ========================================
+   EDUCATIONAL RESOURCES
+======================================== */
+
+async function loadEducation() {
+
+    const container = document.getElementById("education-list");
+
+    if (!container) return;
+
+    try {
+
+        const resources = await loadData("education");
+
+        resources.sort((a, b) =>
+            (a.title || "").localeCompare(b.title || "")
+        );
+
+        container.replaceChildren();
+
+        if (resources.length === 0) {
+
+            const empty = document.createElement("div");
+            empty.className = "empty-state";
+            empty.textContent =
+                "Educational resources will be added as they become available.";
+
+            container.appendChild(empty);
+            return;
+        }
+
+        const categories = [...new Set(
+            resources.map(item => item.category || "General Resources")
+        )].sort();
+
+        categories.forEach(category => {
+
+            const heading = document.createElement("h3");
+            heading.className = "education-category";
+            heading.textContent = category;
+
+            container.appendChild(heading);
+
+            const grid = document.createElement("div");
+            grid.className = "education-grid";
+
+            const items = resources.filter(item =>
+                (item.category || "General Resources") === category
+            );
+
+            renderEducation(grid, items);
+
+            container.appendChild(grid);
+        });
+
+    } catch (error) {
+
+        console.error("Error loading educational resources:", error);
+
+        container.textContent =
+            "Educational resources are temporarily unavailable.";
+    }
+}
+
+function renderEducation(container, resources) {
+
+    resources.forEach(item => {
+
+        const article = document.createElement("article");
+        article.className = "education-card";
+
+        const title = document.createElement("h4");
+        title.textContent = item.title;
+        article.appendChild(title);
+
+        const metadata = document.createElement("div");
+        metadata.className = "listing-date";
+
+        metadata.textContent = [
+            item.organization,
+            item.type
+        ].filter(Boolean).join(" | ");
+
+        article.appendChild(metadata);
+
+        if (item.summary) {
+
+            const summary = document.createElement("p");
+            summary.textContent = item.summary;
+            article.appendChild(summary);
+        }
+
+        if (item.url) {
+
+            try {
+
+                const url = new URL(item.url, document.baseURI);
+
+                if (["http:", "https:"].includes(url.protocol)) {
+
+                    const link = document.createElement("a");
+
+                    link.href = url.href;
+                    link.className = "button button-secondary";
+                    link.textContent =
+                        item.linkText || "View Resource";
+
+                    link.target = "_blank";
+                    link.rel = "noopener noreferrer";
+
+                    article.appendChild(link);
+                }
+
+            } catch (error) {
+                console.warn("Invalid resource URL:", item.url);
+            }
+        }
+
+        if (item.documents && item.documents.length > 0) {
+
+            const documents = document.createElement("ul");
+            documents.className = "document-list";
+
+            item.documents.forEach(doc => {
+
+                try {
+
+                    const url = new URL(doc.url, document.baseURI);
+
+                    if (!["http:", "https:"].includes(url.protocol)) {
+                        return;
+                    }
+
+                    const li = document.createElement("li");
+                    const link = document.createElement("a");
+
+                    link.href = url.href;
+                    link.textContent = doc.title;
+                    link.target = "_blank";
+                    link.rel = "noopener noreferrer";
+
+                    li.appendChild(link);
+                    documents.appendChild(li);
+
+                } catch (error) {
+                    console.warn("Invalid document URL:", doc.url);
+                }
+            });
+
+            if (documents.childElementCount > 0) {
+                article.appendChild(documents);
             }
         }
 

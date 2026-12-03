@@ -1,0 +1,28 @@
+[
+    {
+        "id": "EVT-2026-001",
+        "title": "Virtual Fencing: A New Way to Manage Cattle, Grass & Profitability",
+        "organization": "Profitable Regeneration Masterclass Series",
+        "category": "Agricultural Education",
+        "date": "2026-12-08",
+        "time": "12:00 PM PST",
+        "location": "Online - Live Webinar",
+        "cost": "Free",
+        "presenters": [
+            "Theo Beaumont - Halter",
+            "Sean Cunningham - Fourth-generation Oregon rancher"
+        ],
+        "summary": "Learn how virtual fencing technology is changing the way ranchers manage cattle, pasture, grazing boundaries and daily operations.",
+        "sourceDate": "2026-12-03",
+        "sourceOrganization": "Nevada Conservation Districts Program",
+        "url": "https://app.agsteward.co/halter_reg",
+        "linkText": "Register for Webinar",
+        "documents": [
+            {
+                "title": "View Event Flyer (PDF)",
+                "url": "documents/events/2026/2026-12-08-Virtual-Fencing-Workshop.pdf"
+            }
+        ],
+        "published": true
+    }
+]
