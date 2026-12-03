@@ -36,7 +36,9 @@ const navigation = [
 
 /* Shared Header */
 
+
 function renderHeader() {
+
     const header = document.getElementById("site-header");
 
     if (!header) return;
@@ -44,16 +46,26 @@ function renderHeader() {
     header.innerHTML = `
         <div class="draft-banner">
             <strong>DRAFT WEBSITE - FOR BOARD REVIEW</strong>
-            <span>
+            <div>
                 Under development. Not yet approved
                 for official publication.
-            </span>
+            </div>
         </div>
 
         <header class="site-header">
-            <div class="container">
-                <h1>Southern Nye County Conservation District</h1>
-                <p>Conservation, Education and Stewardship</p>
+            <div class="container header-brand">
+
+                <a href="index.html" class="brand-logo">
+                    <img
+                        src="images/logos/snccd-basic.jpg"
+                        alt="SNCCD - Home">
+                </a>
+
+                <div class="brand-text">
+                    <h1>Southern Nye County Conservation District</h1>
+                    <p>Conservation, Education and Stewardship</p>
+                </div>
+
             </div>
         </header>
     `;
