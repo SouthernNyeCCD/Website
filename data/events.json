@@ -24,5 +24,28 @@
             }
         ],
         "published": true
-    }
+    },
+    {
+  "id": "2027-cattlemens-update",
+  "title": "2027 Cattlemen’s Update",
+  "organization": "University of Nevada, Reno Extension",
+  "category": "Workshop",
+  "date": "2027-01-04",
+  "time": "9:30 AM PST (Virtual Session)",
+  "location": "Online and various locations throughout Nevada",
+  "cost": "Free virtual session",
+  "presenters": [],
+  "summary": "The annual Cattlemen’s Update runs January 4–8, 2027, and covers livestock health, wildfire preparedness, rangeland management, agency programs and producer funding opportunities. A free virtual session is available January 4, followed by in-person sessions throughout Nevada.",
+  "sourceDate": "2026-12-30",
+  "sourceOrganization": "Nevada Department of Conservation and Natural Resources (DCNR)",
+  "url": "https://events.unr.edu/event/cattlemens-update-2027",
+  "linkText": "Event Information and Registration",
+  "documents": [
+  {
+    "title": "View Event Flyer (PDF)",
+    "url": "documents/events/2027/2027-01-04-Cattlemens-Update.pdf"
+  }
+],
+  "published": true
+}
 ]

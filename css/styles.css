@@ -520,31 +520,6 @@ tbody tr:nth-child(even) {
     color: var(--primary);
 }
 
-
-<!-- Upcoming Workshops and Events -->
-<section class="content-section section-alt">
-    <div class="container">
-
-        <h2>Upcoming Workshops & Events</h2>
-
-        <p>
-            Explore upcoming conservation workshops,
-            webinars and educational opportunities.
-        </p>
-
-        <div id="home-events" aria-live="polite">
-            <div class="empty-state">
-                Upcoming events will be posted here.
-            </div>
-        </div>
-
-        <a href="education.html" class="button button-secondary">
-            View All Events & Educational Resources
-        </a>
-
-    </div>
-</section>
-
 /* =====================================================
    Public Meetings and Meeting Archive
    ===================================================== */
