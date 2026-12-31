@@ -17,6 +17,7 @@ document.addEventListener("DOMContentLoaded", function () {
     loadPartners();
     loadEvents();
     loadEducation();
+    loadNotices();
 });
 
 /* Website Navigation */
@@ -27,7 +28,7 @@ const navigation = [
     { name: "Conservation", url: "conservation.html" },
     { name: "Grants & Funding", url: "grants.html" },
     { name: "Education", url: "education.html" },
-    { name: "News", url: "news.html" },
+    { name: "News & Public Notices", url: "news.html" },
     { name: "Opportunities", url: "opportunities.html" },
     { name: "Public Meetings", url: "meetings.html" },
     { name: "Partners", url: "partners.html" },
@@ -1532,6 +1533,275 @@ function renderEducation(container, resources) {
                 article.appendChild(documents);
             }
         }
+
+        container.appendChild(article);
+    });
+}
+
+/* ========================================
+   PUBLIC NOTICES AND ARCHIVE
+======================================== */
+
+async function loadNotices() {
+
+    const activeContainer =
+        document.getElementById("active-notices");
+
+    const archiveContainer =
+        document.getElementById("archived-notices");
+
+    const homeContainer =
+        document.getElementById("home-notices");
+
+    if (!activeContainer &&
+        !archiveContainer &&
+        !homeContainer) return;
+
+    try {
+
+        const notices = await loadData("notices");
+
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        // Active public notices
+
+        const active = notices
+            .filter(item =>
+                !item.deadline ||
+                new Date(item.deadline + "T00:00:00") >= today
+            )
+            .sort((a, b) =>
+                (a.deadline || "9999-12-31")
+                    .localeCompare(b.deadline || "9999-12-31") ||
+                (b.date || "").localeCompare(a.date || "")
+            );
+
+        // Archived public notices
+
+        const archived = notices
+            .filter(item =>
+                item.deadline &&
+                new Date(item.deadline + "T00:00:00") < today
+            )
+            .sort((a, b) =>
+                b.deadline.localeCompare(a.deadline)
+            );
+
+        if (activeContainer) {
+            renderNotices(activeContainer, active);
+        }
+
+        if (archiveContainer) {
+            renderNotices(archiveContainer, archived, true);
+        }
+
+        // Homepage: next three active notices
+
+        if (homeContainer) {
+            renderNotices(homeContainer, active.slice(0, 3));
+        }
+
+    } catch (error) {
+
+        console.error("Error loading public notices:", error);
+
+        [activeContainer, archiveContainer, homeContainer]
+            .filter(Boolean)
+            .forEach(container => {
+                container.textContent =
+                    "Public notices are temporarily unavailable.";
+            });
+    }
+}
+
+/* Render Public Notice Listings */
+
+function renderNotices(container, items, archived = false) {
+
+    container.replaceChildren();
+
+    if (items.length === 0) {
+
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+
+        empty.textContent = archived
+            ? "No archived public notices at this time."
+            : "No active public notices at this time.";
+
+        container.appendChild(empty);
+        return;
+    }
+
+    items.forEach(item => {
+
+        const article = document.createElement("article");
+        article.className = "listing";
+
+        // Notice title
+
+        const title = document.createElement("h3");
+        title.textContent = item.title;
+        article.appendChild(title);
+
+        // Agency and category
+
+        const metadata = document.createElement("div");
+        metadata.className = "listing-date";
+
+        metadata.textContent = [
+            item.agency,
+            item.category
+        ].filter(Boolean).join(" | ");
+
+        article.appendChild(metadata);
+
+        // Notice status
+
+        const status = document.createElement("span");
+
+        status.className = archived
+            ? "status-closed"
+            : "status-open";
+
+        status.textContent = archived
+            ? "Comment Period Closed"
+            : "Active Notice";
+
+        article.appendChild(status);
+
+        // Comment deadline
+
+        if (item.deadline) {
+
+            const deadline = document.createElement("p");
+            deadline.className = "notice-deadline";
+
+            deadline.textContent = archived
+                ? `Closed: ${formatDate(item.deadline)}`
+                : `Comment Deadline: ${formatDate(item.deadline)}`;
+
+            if (!archived) {
+
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+
+                const endDate =
+                    new Date(item.deadline + "T00:00:00");
+
+                const daysRemaining = Math.round(
+                    (endDate - today) / 86400000
+                );
+
+                if (daysRemaining <= 7) {
+                    deadline.classList.add("deadline-urgent");
+                }
+            }
+
+            article.appendChild(deadline);
+        }
+
+        // Summary
+
+        if (item.summary) {
+
+            const summary = document.createElement("p");
+            summary.textContent = item.summary;
+
+            article.appendChild(summary);
+        }
+
+        // Notice details
+
+        const details = document.createElement("div");
+        details.className = "notice-details";
+
+        const fields = [
+            ["Notice Date",
+                item.date ? formatDate(item.date) : ""],
+            ["Location", item.location],
+            ["Reference", item.reference],
+            ["Docket", item.docket]
+        ];
+
+        fields.forEach(([label, value]) => {
+
+            if (!value) return;
+
+            const line = document.createElement("div");
+            const strong = document.createElement("strong");
+
+            strong.textContent = label + ": ";
+
+            line.appendChild(strong);
+            line.appendChild(document.createTextNode(value));
+
+            details.appendChild(line);
+        });
+
+        if (details.childElementCount > 0) {
+            article.appendChild(details);
+        }
+
+        // External links and supporting documents
+
+        const linkGroups = [
+            ["Additional Information", item.links],
+            ["Supporting Documents", item.documents]
+        ];
+
+        linkGroups.forEach(([label, entries]) => {
+
+            if (!Array.isArray(entries) || !entries.length) {
+                return;
+            }
+
+            const heading = document.createElement("h4");
+            heading.textContent = label;
+
+            const list = document.createElement("ul");
+            list.className = "document-list";
+
+            entries.forEach(entry => {
+
+                if (!entry.url) return;
+
+                try {
+
+                    const url = new URL(
+                        entry.url,
+                        document.baseURI
+                    );
+
+                    if (!["http:", "https:"]
+                        .includes(url.protocol)) return;
+
+                    const li = document.createElement("li");
+                    const link = document.createElement("a");
+
+                    link.href = url.href;
+                    link.textContent =
+                        entry.title || "More Information";
+
+                    link.target = "_blank";
+                    link.rel = "noopener noreferrer";
+
+                    li.appendChild(link);
+                    list.appendChild(li);
+
+                } catch (error) {
+
+                    console.warn(
+                        "Invalid notice URL:", entry.url
+                    );
+                }
+            });
+
+            if (list.childElementCount > 0) {
+                article.append(heading, list);
+            }
+        });
 
         container.appendChild(article);
     });
